@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f1117">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gabarito">
+<title>Gabarito</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  background: #0f1117;
+  color: #e8e8e8;
+  font-family: 'Courier New', monospace;
+  min-height: 100vh;
+  padding-bottom: 80px;
+}
+
+header {
+  text-align: center;
+  padding: 28px 16px 20px;
+  position: sticky;
+  top: 0;
+  background: #0f1117;
+  z-index: 10;
+  border-bottom: 1px solid #1a1d27;
+}
+
+header h1 { font-size: 20px; font-weight: 700; letter-spacing: 0.12em; }
+
+#status {
+  font-size: 11px;
+  color: #444;
+  margin-top: 6px;
+  letter-spacing: 0.06em;
+  height: 16px;
+  transition: color 0.3s;
+}
+#status.saved { color: #3dbf7a; }
+#status.error { color: #e05252; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+  max-width: 900px;
+  margin: 16px auto 0;
+  padding: 0 12px;
+}
+
+.card {
+  background: #181b24;
+  border: 1px solid #252836;
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: border-color 0.15s;
+}
+.card.answered { border-color: #2a3a55; }
+
+.qnum { font-size: 11px; color: #444; width: 22px; flex-shrink: 0; }
+
+.opts { display: flex; gap: 6px; }
+
+.opt {
+  width: 36px; height: 36px;
+  border-radius: 8px;
+  border: 1.5px solid #2c2f3e;
+  background: #0f1117;
+  color: #555;
+  font-family: 'Courier New', monospace;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.1s;
+  touch-action: manipulation;
+}
+.opt:active { transform: scale(0.92); }
+.opt.sel {
+  background: #1e3a6e;
+  border-color: #4a7cdc;
+  color: #fff;
+}
+
+.dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: #2a2e3d;
+  margin-left: auto;
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+.answered .dot { background: #4a7cdc; }
+
+/* Bottom bar */
+.bar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: #13151f;
+  border-top: 1px solid #252836;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.bar-info { font-size: 12px; color: #666; letter-spacing: 0.05em; }
+.bar-info span { color: #4a7cdc; font-weight: 700; }
+
+.bar-dist { display: flex; gap: 10px; font-size: 11px; color: #555; }
+.bar-dist strong { color: #a0bfff; }
+
+.btn {
+  font-family: 'Courier New', monospace;
+  font-size: 11px;
+  padding: 7px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  border: 1px solid #2c2f3e;
+  background: none;
+  color: #555;
+  touch-action: manipulation;
+}
+.btn.danger:active { border-color: #e05252; color: #e05252; }
+
+/* Modal */
+.modal-bg {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.88);
+  z-index: 50;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal-bg.open { display: flex; }
+
+.modal {
+  background: #181b24;
+  border: 1px solid #252836;
+  border-radius: 14px;
+  padding: 24px;
+  width: 100%;
+  max-width: 420px;
+}
+.modal h2 { font-size: 14px; font-weight: 700; letter-spacing: 0.08em; margin-bottom: 16px; }
+
+label { font-size: 11px; color: #555; letter-spacing: 0.06em; display: block; margin-bottom: 5px; }
+
+textarea {
+  width: 100%;
+  background: #0f1117;
+  border: 1px solid #2c2f3e;
+  border-radius: 8px;
+  color: #a0bfff;
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+  padding: 10px;
+  resize: none;
+  outline: none;
+  height: 70px;
+}
+textarea.green { color: #3dbf7a; }
+
+.modal-btns { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.btn-blue {
+  font-family: 'Courier New', monospace;
+  font-size: 11px;
+  padding: 7px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  background: #1e3a6e;
+  border: 1px solid #4a7cdc;
+  color: #a0bfff;
+  touch-action: manipulation;
+}
+.err { font-size: 11px; color: #e05252; margin-top: 6px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>GABARITO</h1>
+  <div id="status">—</div>
+</header>
+
+<div class="grid" id="grid"></div>
+
+<div class="bar">
+  <div class="bar-info">Respondidas: <span id="count">0</span> / 60</div>
+  <div class="bar-dist" id="dist"></div>
+  <div style="display:flex;gap:6px">
+    <button class="btn-blue btn" onclick="openModal()">💾 Salvar</button>
+    <button class="btn danger" onclick="resetAll()">Limpar</button>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-bg" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <h2>💾 Salvar / Carregar</h2>
+
+    <label>COPIE este código e salve no bloco de notas:</label>
+    <textarea class="green" id="export-area" readonly onclick="this.select()"></textarea>
+
+    <div style="margin-top:16px">
+      <label>COLE aqui para restaurar respostas:</label>
+      <textarea id="import-area" placeholder="01:A,02:C,03:E,..."></textarea>
+      <div class="err" id="import-err"></div>
+    </div>
+
+    <div class="modal-btns">
+      <button class="btn-blue" onclick="doImport()">Carregar</button>
+      <button class="btn" onclick="closeModal()">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const OPTS = ['A','B','C','D','E'];
+const KEY  = 'gabarito-v1';
+let answers = new Array(60).fill(null);
+
+// ── Storage ──────────────────────────────────────────────────────
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (Array.isArray(p) && p.length === 60) answers = p;
+    }
+  } catch(e) {}
+}
+
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(answers));
+    setStatus('salvo ✓', 'saved');
+  } catch(e) {
+    setStatus('erro ao salvar', 'error');
+  }
+}
+
+let statusTimer;
+function setStatus(msg, cls) {
+  const el = document.getElementById('status');
+  el.textContent = msg;
+  el.className = cls || '';
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => { el.textContent = '—'; el.className = ''; }, 2000);
+}
+
+// ── Build ─────────────────────────────────────────────────────────
+function build() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  for (let i = 0; i < 60; i++) {
+    const card = document.createElement('div');
+    card.className = 'card' + (answers[i] ? ' answered' : '');
+    card.id = 'c' + i;
+
+    const num = document.createElement('div');
+    num.className = 'qnum';
+    num.textContent = String(i+1).padStart(2,'0');
+
+    const opts = document.createElement('div');
+    opts.className = 'opts';
+    OPTS.forEach(o => {
+      const b = document.createElement('button');
+      b.className = 'opt' + (answers[i] === o ? ' sel' : '');
+      b.textContent = o;
+      b.onclick = () => pick(i, o);
+      opts.appendChild(b);
+    });
+
+    const dot = document.createElement('div');
+    dot.className = 'dot';
+
+    card.appendChild(num);
+    card.appendChild(opts);
+    card.appendChild(dot);
+    grid.appendChild(card);
+  }
+  updateBar();
+}
+
+function pick(i, o) {
+  answers[i] = answers[i] === o ? null : o;
+  const card = document.getElementById('c' + i);
+  card.className = 'card' + (answers[i] ? ' answered' : '');
+  card.querySelectorAll('.opt').forEach(b => {
+    b.className = 'opt' + (b.textContent === answers[i] ? ' sel' : '');
+  });
+  updateBar();
+  save();
+}
+
+function updateBar() {
+  const done = answers.filter(Boolean).length;
+  document.getElementById('count').textContent = done;
+  const t = {};
+  OPTS.forEach(o => t[o] = 0);
+  answers.forEach(a => { if(a) t[a]++; });
+  document.getElementById('dist').innerHTML =
+    OPTS.map(o => `<div>${o} <strong>${t[o]}</strong></div>`).join('');
+}
+
+function resetAll() {
+  if (!confirm('Limpar todas as respostas?')) return;
+  answers.fill(null);
+  localStorage.removeItem(KEY);
+  build();
+}
+
+// ── Modal ─────────────────────────────────────────────────────────
+function openModal() {
+  const data = answers.map((a,i) => a ? String(i+1).padStart(2,'0')+':'+a : null).filter(Boolean).join(',');
+  document.getElementById('export-area').value = data || '(nenhuma resposta ainda)';
+  document.getElementById('import-area').value = '';
+  document.getElementById('import-err').textContent = '';
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal(e) {
+  if (!e || e.target === document.getElementById('modal')) {
+    document.getElementById('modal').classList.remove('open');
+  }
+}
+
+function doImport() {
+  try {
+    const next = new Array(60).fill(null);
+    const parts = document.getElementById('import-area').value.trim().split(',');
+    for (const part of parts) {
+      const [n, l] = part.trim().split(':');
+      const idx = parseInt(n, 10) - 1;
+      if (idx >= 0 && idx < 60 && OPTS.includes(l)) next[idx] = l;
+    }
+    answers = next;
+    save();
+    build();
+    closeModal();
+  } catch(e) {
+    document.getElementById('import-err').textContent = 'Formato inválido.';
+  }
+}
+
+// ── Init ──────────────────────────────────────────────────────────
+load();
+build();
+</script>
+</body>
+</html>
